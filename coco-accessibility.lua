@@ -12,7 +12,11 @@ meta = {
     f:close()
     if (content:find('<dc:title>')) then
       local title = content:gsub('.*<dc:title>[^<]*<rdf:Alt>[^<]*<rdf:li[^>]*>(.*)</rdf:li>[^<]*</rdf:Alt>[^<]*</dc:title>.*', "%1")
-      self.Title = title
+      if ( title == content ) then
+ self.Title = nil
+      else
+ self.Title = title
+      end
     end
     local authors
     local author = {}
@@ -39,8 +43,8 @@ meta = {
       local prod = content:gsub('.*<pdf:Producer>(.*)</pdf:Producer>.*', "%1")
       self.Producer = prod
     end
-    if (content:find('<xmp:CreatorTool>')) then
-      local creatortool = content:gsub('.*<xmp:CreatorTool>(.*)</xmp:CreatorTool>.*', "%1")
+    if (content:find('<[a-z]+:CreatorTool>')) then
+      local creatortool = content:gsub('.*<[a-z]+:CreatorTool>(.*)</[a-z]+:CreatorTool>.*', "%1")
       self.Creator = creatortool
     end
   end

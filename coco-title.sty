@@ -27,7 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-title}
-    [2026/11/10 v0.6.8 CoCoTeX title module]
+    [2026/11/27 v0.6.8 CoCoTeX title module]
 \RequirePackage{coco-meta}
 \ccDeclareContainer{titlepage}{%
   \ccInherit {Components,Properties}{CommonMeta}%
@@ -90,6 +90,7 @@
     \ccIfAlly
       {\ccSanitizeStr\cct@cur@data{\directlua{tex.print(cocotex.ally.meta.##2)}}%
        \ifx\cct@cur@data\@empty
+         \ccPackageInfo{Title}{Warning}{Could not extract `##2' from xmp file^^Jfalling back to meta data from tex input}%
          \ccSanitizeStr\cct@cur@data{##3}%
        \fi
        \ifx\cct@cur@data\@empty
