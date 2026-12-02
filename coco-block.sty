@@ -27,7 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-block}
-    [2026/11/27 v0.6.8 CoCoTeX block module]
+    [2026/12/02 v0.6.8 CoCoTeX block module]
 \RequirePackage{coco-block}
 \ccDeclareContainer{Block}{%
   \ccDeclareType{Properties}{%
@@ -36,10 +36,10 @@
     \ccSetProperty{margin-left}{1em}%
     \ccSetProperty{margin-right}{1em}% horizontal space to the right of each list item
     \ccSetProperty{par-indent}{\parindent}%
+    \ccSetProperty{first-par-noindent}{true}%
     \ccSetProperty{par-fill-skip}{\@flushglue}%
     \ccSetProperty{par-skip}{\z@}%
     \ccSetProperty{block-format}{%
-      \ccUseProperty{int-margin-top}%
     }%
     \ccSetProperty{before-block}{%
       \if@noskipsec \leavevmode \fi
@@ -54,19 +54,24 @@
     }
     \ccSetProperty{after-indent}{false}%
   }% /ccDeclareType{Properties}
-  \ccDeclareEnv{cc@block}{endcc@block}%
+  \ccDeclareEnv{\cc@block}{\endcc@block}%
 }% /ccDeclareContainer{Block}
 \long\def\cc@block{\cc@opt@empty\@cc@block}
 \long\def\@cc@block[#1]{%
+  \ccEvalType[\cc@cur@cont]{Properties}%
   \ccbCalculateVMargin{top}%
   \ccbCalculateVMargin{bottom}%
   \ccUseProperty{before-block}%
   \ccUseProperty{int-margin-top}%
   \leftskip\dimexpr\ccUseProperty{margin-left}\relax%
   \rightskip\dimexpr\ccUseProperty{margin-right}\relax%
+  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/before}{\OmitIndent}}{}%
+  \@tempdima\dimexpr\ccUseProperty{par-indent}\relax
+  \parindent\@tempdima\relax
   \ccUseProperty{block-format}%
 }
 \long\def\endcc@block{%
+  \ifvmode\else\par\fi
   \ccUseProperty{int-margin-bottom}%
   \ccUseProperty{after-block}
 }
