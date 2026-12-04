@@ -27,7 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-floats}
-    [2026/12/02 v0.6.8 CoCoTeX floats module]
+    [2026/12/04 v0.6.8 CoCoTeX floats module]
 \ExplSyntaxOn
 \keys_define:nn { cocotex/floats }
 {
@@ -799,6 +799,7 @@
   \ccDeclareType{Components}{%
     \def\cc@counted@comp@scheme#1{#1-\the\ccSubFloatCnt}%
     \ccfMakeComp{Fig}%
+    \ccfMakeComp{FigX}%
     \ccfMakeComp{AltText}%
   }%
   \ccDeclareType{Properties}{}%
@@ -811,7 +812,9 @@
       \ifx\ccf@no@figs\relax
         \rule{0pt}{1pt}\rule{1pt}{0pt}%
       \else
-        \ccUseComp{Fig}%
+        \ccIfComp{FigX}
+          {\if\cc@pdf@std X\ccUseComp{FigX}\else\ccUseComp{Fig}\fi}
+          {\ccUseComp{Fig}}%
       \fi}%
     \ccPropertyLet{subfloat-content}{float-content}
     \ccSetProperty{float-render}{\ccfFigureRender}%
@@ -843,13 +846,27 @@
     \fi
     \let\includegraphics\ccf@includesubgraphics
     \hskip\ccf@margin@l
-    \strut\ccUseComp{Fig}\strut
+    \strut\ccIfComp{FigX}
+      {\if\cc@pdf@std X
+         \ccUseComp{FigX}%
+       \else
+         \ccUseComp{Fig}%
+       \fi}
+      {\ccUseComp{Fig}}%
+    \strut
   \egroup}
 \def\ccfSubFigureRender{%
   \hskip\ccf@margin@l
   \cc@iterate{\@tempcnta}{\@ne}{\ccSubFloatCnt}{%
-    \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
-  }}
+    \ccIfComp{FigX}{%
+      \if\cc@pdf@std X%
+        \ccfRenderSubFloats{\the\@tempcnta}{FigX}%
+      \else
+        \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
+      \fi
+    }{%
+      \ccfRenderSubFloats{\the\@tempcnta}{Fig}%
+    }}}
 \def\ccf@includesubgraphics{\cc@opt@empty\@ccf@includesubgraphics}%
 \def\@ccf@includesubgraphics[#1]#2{%
   \let\@cca@Gin@alt\relax
