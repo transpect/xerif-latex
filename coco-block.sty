@@ -27,8 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-block}
-    [2026/12/04 v0.6.8 CoCoTeX block module]
-\RequirePackage{coco-block}
+    [2026/12/18 v0.7.2 CoCoTeX block module]
 \ccDeclareContainer{Block}{%
   \ccDeclareType{Properties}{%
     \ccSetProperty{margin-top}{\z@}%
@@ -59,13 +58,14 @@
 \long\def\cc@block{\cc@opt@empty\@cc@block}
 \long\def\@cc@block[#1]{%
   \ccEvalType[\cc@cur@cont]{Properties}%
+  \ccEvalAttributes[\cc@cur@cont]{#1}%
   \ccbCalculateVMargin{top}%
   \ccbCalculateVMargin{bottom}%
   \ccUseProperty{before-block}%
   \ccUseProperty{int-margin-top}%
   \leftskip\dimexpr\ccUseProperty{margin-left}\relax%
   \rightskip\dimexpr\ccUseProperty{margin-right}\relax%
-  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/before}{\OmitIndent}}{}%
+  \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/begin}{\OmitIndent}}{}%
   \@tempdima\dimexpr\ccUseProperty{par-indent}\relax
   \parindent\@tempdima\relax
   \ccUseProperty{block-format}%
@@ -74,6 +74,99 @@
   \ifvmode\else\par\fi
   \ccUseProperty{int-margin-bottom}%
   \ccUseProperty{after-block}
+}
+\ExplSyntaxOn
+\tl_new:N \ccEnvContent
+\cctab_const:Nn \c__spaces_cctab {
+  \cctab_select:N \c_document_cctab
+  \char_set_catcode_active:n { 32 }
+  \char_set_catcode_active:n { 9 }
+  \char_set_catcode_active:n { 10 }
+  \char_set_catcode_active:n { 13 }
+  \endlinechar = 13
+}
+\cctab_const:Nn \c_cc_other_cctab {
+  \cctab_select:N \c_other_cctab
+  \char_set_catcode_active:n { 32 }
+  \char_set_catcode_active:n { 9 }
+  \char_set_catcode_active:n { 10 }
+  \char_set_catcode_active:n { 13 }
+  \endlinechar = 13
+}
+\cs_if_exist:NF \exp_after:w {\cs_set_eq:NN \exp_after:w \exp_after:wN}
+\cs_new_protected:Npn \__cc_tl_set_rescan_multi:nNN #1#2#3
+{
+  \tex_everyeof:D \exp_after:w { \c__tl_rescan_marker_tl }
+  \exp_after:w \__tl_rescan:NNw
+  \exp_after:w #2
+  \exp_after:w #3
+  \exp_after:w \prg_do_nothing:
+  \tex_scantokens:D {#1}
+}
+\bool_new:N \l_cc_nested_capt_bool
+\cs_generate_variant:Nn \tl_analysis_show:N {c}
+\DeclareDocumentCommand{\ccDeclareCapturingEnv}{ m m +m +m}{
+  \tl_clear:N \l_tmpa_tl
+  \regex_replace_all:nnN { } {
+    \c { __cc_#1_content_scanner:w }
+    \cP\# 1
+    \cO(\\ end \{ #1 \})
+  } \l_tmpa_tl
+  \exp_last_unbraced:NV \cs_set_protected:Npn \l_tmpa_tl {
+    \tl_gset:cn {l_cc_grabbed_#1_content_tl} {##1}%
+    \end{#1}
+  }
+  \DeclareDocumentEnvironment{#1}{#2}{
+    \bool_if:NT \l_cc_nested_capt_bool
+    {
+      \ccPackageError{Block}{Nesting}
+      {Nested~Capturing~Block~detected}
+      {Capturing~Container~environment~#1~is~nested~inside~another~Capturing~Container.~This~is~currently~not~supported.}
+    }
+    \bool_set_true:N \l_cc_nested_capt_bool
+    #3
+    \edef\@tempa{
+      \exp_not:N \cctab_begin:N \exp_not:N \c_cc_other_cctab
+      \exp_after:w\exp_after:w\exp_after:w\exp_not:N \use:c { __cc_#1_content_scanner:w }
+    }
+    \@tempa
+  }{
+    \cctab_end:
+    \group_begin:
+      \cs_set_eq:NN \__tl_set_rescan_multi:nNN \__cc_tl_set_rescan_multi:nNN
+      \tl_set_eq:Nc \l_tmpa_tl {l_cc_grabbed_#1_content_tl}
+      \tl_gset_rescan:Nno
+        \ccEnvContent
+        { \cctab_select:N \c__spaces_cctab }
+        { \l_tmpa_tl }
+      \group_end:
+    #4
+  }
+}
+\ExplSyntaxOff
+\long\def\ccDeclareCapturingContainer#1#2{%
+  \@cc@cont@grpfalse
+  \ccDeclareContainer{#1}{%
+    \ccInherit{Properties,Attributes}{Block}%
+    \ccDeclareType{Properties}{%
+      \ccSetProperty{content-handler}{\csname ccEnvContent\endcsname}%
+    }%
+    \def\ccDeclareEnv{\@ifnextchar [{\cc@declare@env}{\cc@declare@env[#1]}}%]
+    \def\cc@declare@env[##1]##2##3##4{%
+      \xdef\cc@env@name{\ccPrefix ##1}%
+      \expandafter\ccDeclareCapturingEnv\expandafter{\cc@env@name}{ o +m ##2 }{%
+        \global\let\reserved@cont\cc@cur@cont
+        \def\cc@cur@cont{#1}%
+        \cc@block[####1]%
+        ##3{####2}%
+      }{%
+        ##4%
+        \endcc@block
+      }%
+      \global\let\cc@cur@cont\reserved@cont%
+    }%
+    #2%
+  }%
 }
 \def\ccbCalculateVMargin#1{%
   \ifdim\ccUseProperty{margin-#1}=\z@\relax

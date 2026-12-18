@@ -1,0 +1,178 @@
+%%
+%% This is file `coco-env.sty',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% cocotex.dtx  (with options: `env')
+%% 
+%% IMPORTANT NOTICE:
+%% 
+%% For the copyright see the source file.
+%% 
+%% Any modified versions of this file must be renamed
+%% with new filenames distinct from coco-env.sty.
+%% 
+%% For distribution of the original source see the terms
+%% for copying and modification in the file cocotex.dtx.
+%% 
+%% This generated file may be distributed as long as the
+%% original source files, as listed above, are part of the
+%% same distribution. (The sources need not necessarily be
+%% in the same archive or directory.)
+%%
+%% Style for specific pre-defined \textit{xerif} block elements.
+%%
+%% Maintainer: p.schulz@le-tex.de
+%%
+\NeedsTeXFormat{LaTeX2e}[2023/11/01]
+\ProvidesPackage{coco-env}
+    [2026/12/18 v0.7.2 CoCoTeX env module]
+\RequirePackage{coco-block}
+\newif\if@cce@replace \@cce@replacefalse
+\ExplSyntaxOn
+\keys_define:nn { cocotex/env }
+{
+  replace .code:n = {\global\@cce@replacetrue}
+}
+\ProcessKeyOptions[cocotex/env]
+\ExplSyntaxOff
+\ccDeclareContainer{Quotation}{%
+  \ccInherit{Properties,Attributes}{Block}%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{margin-left}{\parindent}%
+    \ccSetProperty{margin-right}{\parindent}%
+    \ccSetProperty{margin-top}{1\baselineskip}%
+    \ccSetProperty{margin-bottom}{1\baselineskip}%
+  }%
+  \ccDeclareEnv{\cc@block}{\endcc@block}%
+}
+\if@cce@replace
+  \letcs\quotation{\ccPrefix Quotation}
+  \letcs\endquotation{end\ccPrefix Quotation}
+  \letcs\quote{\ccPrefix Quotation}
+  \letcs\endquote{end\ccPrefix Quotation}
+\fi
+\ccDeclareContainer{Poem}{%
+  \ccInherit{Properties,Attributes}{Block}%
+  \ccDeclareType{Components}{%
+    \ccDeclareComponent{Title}{}{}%
+    \ccDeclareComponent{Subtitle}{}{}%
+    \ccDeclareComponent{Source}{}{}%
+  }%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{source-face}{\raggedleft\itshape}%
+    \ccSetProperty{title-face}{\bfseries}%
+    \ccSetProperty{tab-width}{1em}%
+    \ccSetProperty{par-indent}{\z@}%
+    \ccSetProperty{verse-margin-top}{1\baselineskip}
+    \ccSetProperty{verse-margin-bottom}{\z@}
+    \ccSetProperty{margin-left}{\parindent}
+    \ccSetProperty{source-format}{%
+      \ccWhenComp{Source}{%
+        \bgroup
+          \ccUseProperty{source-face}%
+          \ccUseComp{Source}%
+          \par
+        \egroup
+      }%
+    }%
+    \ccSetProperty{meta-format}{%
+      \ccWhenComp{Title}{%
+        \bgroup
+          \ccUseProperty{title-face}%
+          \ccGetComp{Title}
+        \egroup%
+        \ccUseProperty{meta-sep}%
+      }%
+    }%
+  }%
+  \ccDeclareType{Attributes}{%
+    \ccDeclareAttributeHandler{tab-width}{%
+      \ccSetPropertyX{tab-width}{\ccAttrVal}%
+    }%
+  }
+  \ccDeclareEnv{\ccPoemEnv}{\endccPoemEnv}
+}
+\ExplSyntaxOn
+\DeclareDocumentEnvironment{ccPoemEnv}{ o +m }{%
+  \begin{cc@block}[#1]%
+  \ccEvalType{Components}%
+  #2%
+  \ccUseProperty{meta-format}%
+}{%
+\nobreak
+\ccUseProperty{source-format}%
+\end{cc@block}
+}
+\ExplSyntaxOff
+\DeclareDocumentEnvironment{ccVerseGroup}{}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-top}}%
+  \let\isFirstVerse\relax
+}{%
+  \par
+  \addvspace{\ccUseProperty{verse-margin-bottom}}%
+}
+{\catcode`\^^I=\active%
+\gdef\tpVerse#1{%
+\catcode`\^^I=\active%
+\def^^I{\strut\hskip\ccUseProperty{tab-width}}%
+#1%
+\par}%
+\AddToHook{begindocument/end}{%
+}%
+}
+\AddToHook{begindocument/end}{%
+  \cslet{\ccPrefix VerseGroup}\ccVerseGroup
+  \cslet{end\ccPrefix VerseGroup}\endccVerseGroup
+}
+\ccDeclareContainer{NumberedBlock}{%
+  \ccDeclareType{Components}{%
+    \ccDeclareComponent{Number}{}{}%
+    \ccDeclareComponent{Caption}{}{}%
+  }%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{caption-face}{\sffamily\small}
+    \ccSetProperty{number-face}{\bfseries}
+    \ccSetProperty{number-sep}{\ccWhenComp{Caption}{:\enskip}}%
+    \ccSetProperty{meta-sep}{\par\addvspace{.5\baselineskip}}%
+    \ccSetProperty{meta-format}{%
+      \@tempswafalse
+      \ccWhenComp{Caption}{\@tempswatrue}%
+      \ccWhenComp{Number} {\@tempswatrue}%
+      \if@tempswa
+        \bgroup
+          \ccUseProperty{caption-face}%
+          \ccWhenComp{Number}{%
+            \bgroup
+              \ccUseProperty{number-face}%
+              \ccUseComp{Number}%
+              \ccUseProperty{number-sep}%
+            \egroup
+          }%
+          \ccGetComp{Caption}
+        \egroup
+        \ccIfPropVal{first-par-noindent}{true}{\AddToHookNext{para/begin}{\OmitIndent}}{}%
+        \ccUseProperty{meta-sep}%
+      \fi
+    }%
+  }%
+}
+\ccDeclareCapturingContainer{Example}{%
+  \ccInherit{Properties,Components,Attributes}{NumberedBlock}%
+  \ccDeclareEnv{}{\ccExampleEnv}{\endccExampleEnv}
+}
+\NewDocumentCommand\ccExampleEnv{ +m }{%
+  \ccEvalType{Components}%
+  #1%
+  \ccUseProperty{meta-format}%
+}
+\def\endccExampleEnv{%
+  \bgroup
+    \ccUseProperty{content-handler}%
+  \egroup
+}
+\endinput
+%%
+%% End of file `coco-env.sty'.

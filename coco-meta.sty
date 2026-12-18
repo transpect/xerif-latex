@@ -27,7 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-meta}
-    [2026/12/04 v0.6.8 CoCoTeX meta module]
+    [2026/12/18 v0.7.2 CoCoTeX meta module]
 \RequirePackage{coco-common}
 \ccDeclareContainer{CommonMeta}{%
   \ccDeclareType{Components}{%
@@ -83,6 +83,8 @@
     \ccDeclareCountedComponent{FirstName}%
     \ccDeclareCountedComponent{MidName}%
     \ccDeclareCountedComponent{Honorific}%
+    \ccDeclareCountedComponent{DegreePre}%
+    \ccDeclareCountedComponent{DegreePost}%
     \ccDeclareCountedComponent{Lineage}%
     \ccDeclareCountedComponent{ORCID}%
     \ccDeclareCountedComponent{AffilRef}% for references to the Affil Group
@@ -199,11 +201,13 @@
   \ccSetProperty{initials-period}{.}
   \ccSetProperty{role-full-name-format}{%
     \ccWhenComp{Honorific}{\ccUseComp{Honorific}\space}%
+    \ccWhenComp{DegreePre}{\ccUseComp{DegreePre}\space}%
     \ccUseComp{FirstName}\space
     \ccWhenComp{MidName}{\ccUseComp{MidName}\space}%
     \ccUseComp{LastName}%
     \ccWhenComp{Lineage}{\space\ccUseComp{Lineage}}%
     \ccWhenProp{is-deceased}{\ccUseProperty{deceased-mark}}\relax%
+    \ccWhenComp{DegreePost}{\ccUseComp{DegreePost}\space}%
   }%
   \ccSetProperty{role-cite-name-format}{\ccIfComp{LastName}{\ccUseComp{LastName},~\ccUseComp{Initial}}{\ccUseComp{FullName}}}% How CiteName for each name is built
   \ccSetProperty{role-short-cite-name-format}{\ccUseComp{LastName}}%

@@ -27,7 +27,7 @@
 %%
 \NeedsTeXFormat{LaTeX2e}[2023/11/01]
 \ProvidesPackage{coco-transcript}
-    [2026/12/04 v0.6.8 CoCoTeX transcript module]
+    [2026/12/18 v0.7.2 CoCoTeX transcript module]
 \RequirePackage{coco-block}
 \ExplSyntaxOn
 \keys_define:nn { cocotex/transcript }
@@ -36,6 +36,55 @@
 \ProcessKeyOptions[cocotex/transcript]
 \ExplSyntaxOff
 \ccDeclareContainer{Transcript}{%
+  \ccDeclareType{Properties}{%
+    \ccSetProperty{before-transcript}{\par}%
+    \ccSetProperty{transcript-face}{%
+      \RaggedRight%
+      \ttfamily%
+      \small%
+      \spaceskip\fontcharwd\font0%
+    }%
+    \ccSetProperty{after-transcript}{\par}%
+    \ccSetProperty{tab-format}{~~~~}%
+    \ccSetProperty{space-format}{\hphantom{0}\hskip0pt}%
+    \ccSetProperty{before-transcript-line}{\par}%
+    \ccSetProperty{after-transcript-line}{\par}%
+  }%
+  \ccDeclareEnv{\ccTranscriptEnv}{\endccTranscriptEnv}%
+}
+\def\ccTranscriptEnv{\cc@opt@empty\cc@transcript@env}
+\def\cc@transcript@env[#1]{%
+  \ccEvalType{Properties}%
+  \ccEvalAttributes{#1}%
+  \ccUseProperty{before-transcript}%
+  \bgroup%
+    \ccUseProperty{transcript-face}%
+}
+\def\endccTranscriptEnv{\ccUseProperty{after-transcript}\egroup}
+\begingroup
+\catcode`\ =\active%
+\catcode`\^^I=\active%
+\catcode`\^^J=\active%
+\catcode`\^^M=\active%
+\catcode`\@=11%
+\gdef\ccTranscriptLine{\@ifnextchar[\cc@transcript@line{\cc@transcript@line[]}}%]
+\gdef\cc@transcript@line[#1]#2{%
+\ccUseProperty{before-transcript-line}%
+\catcode`\ =\active%
+\def {\ccUseProperty{space-format}}%
+\catcode`\^^I=\active%
+\catcode`\^^J=\active%
+\catcode`\^^M=\active%
+\def^^I{\ccUseProperty{tab-format}}%
+\if!#1!\else%
+\phantomsection\label{#1}%
+\fi%
+#2%
+\ccUseProperty{after-transcript-line}%
+}%
+\endgroup
+\AddToHook{begindocument}{\global\cslet{\ccPrefix TranscriptLine}\ccTranscriptLine}
+\ccDeclareContainer{Interview}{%
   \ccInherit{Properties}{Block}%
   \ccDeclareType{Properties}{%
     \ccSetProperty{before-speaker}{}%
@@ -59,16 +108,16 @@
         \ccUseProperty{after-line}%
       \egroup
     }%
-    \ccSetProperty{before-transcript-line}{\ifvmode\else\par\fi}%
-    \ccSetProperty{after-transcript-line}{\par}%
+    \ccSetProperty{before-dialogue-line}{\ifvmode\else\par\fi}%
+    \ccSetProperty{after-dialogue-line}{\par}%
     \ccSetProperty{speaker-sep}{\enskip}%
-    \ccSetProperty{transcript-format}{%
-      \ccUseProperty{before-transcript-line}%
+    \ccSetProperty{dialogue-line-format}{%
+      \ccUseProperty{before-dialogue}%
       \ccIfCompEmpty{Speaker}{}{%
         \ccUseProperty{speaker-format}%
         \ccUseProperty{speaker-sep}}%
       \ccUseProperty{line-format}%
-      \ccUseProperty{after-transcript-line}%
+      \ccUseProperty{after-dialogue-line}%
     }%
     \ccSetProperty{margin-right}{1em\@plus 1fil}
   }%
@@ -76,20 +125,20 @@
     \ccDeclareComponent{Speaker}%
     \ccDeclareComponent{Line}%
   }%
-  \ccDeclareEnv{\cc@transcript}{\endcc@transcript}%
+  \ccDeclareEnv{\cc@interview}{\endcc@interview}%
 }
-\long\def\cc@transcript{\cc@opt@empty\@cc@transcript}
-\long\def\@cc@transcript[#1]{%
-  \expandafter\long\expandafter\def\csname\ccPrefix TranscriptLine\endcsname{\cc@opt@empty\cc@transcript@line}%
-  \long\def\cc@transcript@line[##1]##2{%
+\long\def\cc@interview{\cc@opt@empty\@cc@interview}
+\long\def\@cc@interview[#1]{%
+  \expandafter\long\expandafter\def\csname\ccPrefix InterviewLine\endcsname{\cc@opt@empty\cc@interview@line}%
+  \long\def\cc@interview@line[##1]##2{%
     \ccComponent{Speaker}{##1}%
     \ccComponent{Line}{##2}%
-    \ccUseProperty{transcript-format}%
+    \ccUseProperty{dialogue-line-format}%
   }%
   \ccEvalType[\cc@cur@cont]{Properties}%
   \@cc@block[#1]%
 }
-\long\def\endcc@transcript{%
+\long\def\endcc@interview{%
   \endcc@block
 }
 \endinput
